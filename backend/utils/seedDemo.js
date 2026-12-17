@@ -1118,6 +1118,217 @@ const seedDemoDataIfEmpty = async () => {
       soldCount: 105,
       ratingAverage: 4.8,
       ratingCount: 33
+    },
+    {
+      name: 'AeroTech Vertical Ergonomic Wireless Mouse',
+      shortDescription: '6-button silent click mouse with 2400 DPI optical sensor',
+      description:
+        'Contoured handshake-angle wireless mouse designed to reduce wrist strain during extended work or study sessions.',
+      category: categories['Electronics']._id,
+      brand: brands['AeroTech']._id,
+      price: 2199,
+      discountPrice: 1599,
+      stock: 44,
+      minStockLevel: 8,
+      reorderPoint: 15,
+      sku: 'AERO-MSE-042',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['mouse', 'wireless', 'ergonomic', 'electronics'],
+      isFeatured: false,
+      isTrending: true,
+      soldCount: 112,
+      ratingAverage: 4.7,
+      ratingCount: 35
+    },
+    {
+      name: 'ApexGear 1080p Autofocus Streaming Webcam',
+      shortDescription: 'Dual stereo mics, privacy shutter & low-light ring correction',
+      description:
+        'Plug-and-play USB-A/USB-C Full HD webcam built for video meetings, online classes, and crisp content creation.',
+      category: categories['Electronics']._id,
+      brand: brands['ApexGear']._id,
+      price: 3499,
+      discountPrice: 2599,
+      stock: 27,
+      minStockLevel: 5,
+      reorderPoint: 10,
+      sku: 'APEX-CAM-043',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1587826080692-f439cd0b70da?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['webcam', 'camera', 'streaming', 'electronics'],
+      isFeatured: false,
+      isTrending: false,
+      soldCount: 61,
+      ratingAverage: 4.6,
+      ratingCount: 19
+    },
+    {
+      name: 'UrbanLoom Quilted Lightweight Puffer Vest',
+      shortDescription: 'Wind-resistant recycled nylon shell with zippered pockets',
+      description:
+        'Packable mid-layer sleeveless puffer vest that delivers core warmth without bulk for cool mornings and travel.',
+      category: categories['Fashion']._id,
+      brand: brands['UrbanLoom']._id,
+      price: 2799,
+      discountPrice: 1999,
+      stock: 23,
+      minStockLevel: 5,
+      reorderPoint: 10,
+      sku: 'UL-VST-044',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1544022613-e87ca75a784a?auto=format&fit=crop&w=800&q=80' }
+      ],
+      variants: [
+        { sku: 'UL-VST-M', size: 'M', color: 'Olive Green', price: 1999, stock: 12 },
+        { sku: 'UL-VST-L', size: 'L', color: 'Midnight Black', price: 1999, stock: 11 }
+      ],
+      tags: ['vest', 'outerwear', 'fashion', 'winter'],
+      isFeatured: false,
+      isTrending: true,
+      soldCount: 53,
+      ratingAverage: 4.6,
+      ratingCount: 18
+    },
+    {
+      name: 'UrbanLoom Handcrafted RFID Leather Bifold Wallet',
+      shortDescription: '8 card slots, full-length currency divider & slim profile',
+      description:
+        'Stitched full-grain leather wallet lined with RFID-blocking shield to protect contactless cards on the go.',
+      category: categories['Fashion']._id,
+      brand: brands['UrbanLoom']._id,
+      price: 1499,
+      discountPrice: 1049,
+      stock: 50,
+      minStockLevel: 8,
+      reorderPoint: 15,
+      sku: 'UL-WLT-045',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['wallet', 'leather', 'accessories', 'fashion'],
+      isFeatured: false,
+      isTrending: false,
+      soldCount: 119,
+      ratingAverage: 4.8,
+      ratingCount: 42
+    },
+    {
+      name: 'NordicHome Bamboo Bedside Tray & Coaster Set',
+      shortDescription: 'Moisture-resistant serving & breakfast tray with 4 cork coasters',
+      description:
+        'Smoothly sanded natural bamboo serving tray with ergonomic cutout handles for coffee mornings and home entertaining.',
+      category: categories['Home & Living']._id,
+      brand: brands['NordicHome']._id,
+      price: 1299,
+      discountPrice: 949,
+      stock: 37,
+      minStockLevel: 6,
+      reorderPoint: 12,
+      sku: 'NH-TRY-046',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1513519245088-029295a15015?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['tray', 'bamboo', 'kitchen', 'home'],
+      isFeatured: false,
+      isTrending: false,
+      soldCount: 69,
+      ratingAverage: 4.7,
+      ratingCount: 22
+    },
+    {
+      name: 'NordicHome Turkish Cotton Waffle Bath Towel Set',
+      shortDescription: 'Set of 2 oversized quick-dry 550 GSM bath sheets',
+      description:
+        'Plush honeycomb-textured bath towels loomed from long-staple cotton for spa-grade absorbency and fast drying.',
+      category: categories['Home & Living']._id,
+      brand: brands['NordicHome']._id,
+      price: 1999,
+      discountPrice: 1499,
+      stock: 32,
+      minStockLevel: 6,
+      reorderPoint: 12,
+      sku: 'NH-TWL-047',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1616627561950-9f746e330187?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['towels', 'bath', 'cotton', 'home'],
+      isFeatured: true,
+      isTrending: false,
+      soldCount: 75,
+      ratingAverage: 4.8,
+      ratingCount: 29
+    },
+    {
+      name: 'PulseFit Pro Push-Up Bars & Ab Wheel Roller',
+      shortDescription: 'Steel-core dual-wheel core trainer with padded knee mat',
+      description:
+        'Compact upper-body and core conditioning kit with non-slip foam grips for stable home workouts.',
+      category: categories['Sports & Fitness']._id,
+      brand: brands['PulseFit']._id,
+      price: 1599,
+      discountPrice: 1149,
+      stock: 34,
+      minStockLevel: 6,
+      reorderPoint: 12,
+      sku: 'PF-ABW-048',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['ab wheel', 'push up', 'fitness', 'home gym'],
+      isFeatured: false,
+      isTrending: true,
+      soldCount: 94,
+      ratingAverage: 4.7,
+      ratingCount: 31
+    },
+    {
+      name: 'VelvetGlow Green Tea & Salicylic Pore Toner',
+      shortDescription: 'Alcohol-free gentle BHA clarifying daily essence 150ml',
+      description:
+        'Balances excess oil and refines pores without stripping moisture, enriched with soothing centella and green tea.',
+      category: categories['Beauty & Personal Care']._id,
+      brand: brands['VelvetGlow']._id,
+      price: 749,
+      discountPrice: 549,
+      stock: 58,
+      minStockLevel: 10,
+      reorderPoint: 18,
+      sku: 'VG-TNR-049',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1570194065650-d99fb4b38b15?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['toner', 'skincare', 'beauty', 'cleanser'],
+      isFeatured: false,
+      isTrending: false,
+      soldCount: 110,
+      ratingAverage: 4.6,
+      ratingCount: 37
+    },
+    {
+      name: 'ApexGear Hardcover Daily Time-Block Planner (Undated)',
+      shortDescription: '6-month hourly schedule, habit tracker & ribbon bookmarks',
+      description:
+        'Structured productivity planner with thick 120gsm bleed-proof pages, goal-setting spreads, and inner pocket.',
+      category: categories['Books & Stationery']._id,
+      brand: brands['ApexGear']._id,
+      price: 949,
+      discountPrice: 699,
+      stock: 47,
+      minStockLevel: 8,
+      reorderPoint: 15,
+      sku: 'APEX-PLN-050',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1506784983877-45594efa4cbe?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['planner', 'stationery', 'productivity', 'books'],
+      isFeatured: false,
+      isTrending: true,
+      soldCount: 128,
+      ratingAverage: 4.9,
+      ratingCount: 45
     }
   ];
 
