@@ -14,9 +14,6 @@ const { ensureAdminExists } = require('./seedAdmin');
 const { slugify, uniqueSlug } = require('./slugify');
 
 const seedDemoDataIfEmpty = async () => {
-  const existingProducts = await Product.countDocuments();
-  if (existingProducts > 0) return;
-
   await ensureAdminExists();
 
   // Categories
@@ -772,10 +769,362 @@ const seedDemoDataIfEmpty = async () => {
       soldCount: 74,
       ratingAverage: 4.6,
       ratingCount: 20
+    },
+    {
+      name: 'AeroTech TrueWireless Earbuds ANC Pro',
+      shortDescription: 'Hybrid active noise cancellation, 32h charging case, IPX5',
+      description:
+        'Pocket-sized wireless earbuds featuring dual-mic ENC call clarity, wireless charging case, and low-latency gaming mode.',
+      category: categories['Electronics']._id,
+      brand: brands['AeroTech']._id,
+      price: 3499,
+      discountPrice: 2499,
+      stock: 46,
+      minStockLevel: 8,
+      reorderPoint: 15,
+      sku: 'AERO-TWS-027',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['earbuds', 'wireless', 'audio', 'electronics'],
+      isFeatured: true,
+      isTrending: true,
+      soldCount: 142,
+      ratingAverage: 4.7,
+      ratingCount: 49
+    },
+    {
+      name: 'ApexGear 20000mAh 65W PD Power Bank',
+      shortDescription: 'High-capacity laptop & smartphone fast charger with LED display',
+      description:
+        'Airline-safe 20000mAh lithium-polymer power bank delivering 65W USB-C Power Delivery and pass-through charging.',
+      category: categories['Electronics']._id,
+      brand: brands['ApexGear']._id,
+      price: 3299,
+      discountPrice: 2399,
+      stock: 33,
+      minStockLevel: 6,
+      reorderPoint: 12,
+      sku: 'APEX-PB-028',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['powerbank', 'charger', 'travel', 'electronics'],
+      isFeatured: false,
+      isTrending: true,
+      soldCount: 87,
+      ratingAverage: 4.6,
+      ratingCount: 26
+    },
+    {
+      name: 'AeroTech 27-Inch QHD IPS Studio Monitor',
+      shortDescription: '2560x1440 frameless display, 99% sRGB, height-adjustable stand',
+      description:
+        'Crisp 2K IPS monitor engineered for developers, creators, and multitasking with flicker-free eye-care technology and USB-C.',
+      category: categories['Electronics']._id,
+      brand: brands['AeroTech']._id,
+      price: 24999,
+      discountPrice: 19499,
+      stock: 12,
+      minStockLevel: 3,
+      reorderPoint: 5,
+      sku: 'AERO-MON-029',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['monitor', 'display', 'workstation', 'electronics'],
+      isFeatured: true,
+      isTrending: false,
+      soldCount: 31,
+      ratingAverage: 4.8,
+      ratingCount: 15
+    },
+    {
+      name: 'UrbanLoom Linen-Blend Mandarin Collar Shirt',
+      shortDescription: 'Lightweight breathable weave for warm-weather smart casuals',
+      description:
+        'Tailored short-to-regular fit shirt crafted from a soft cotton-linen blend with mother-of-pearl buttons.',
+      category: categories['Fashion']._id,
+      brand: brands['UrbanLoom']._id,
+      price: 2199,
+      discountPrice: 1599,
+      stock: 36,
+      minStockLevel: 6,
+      reorderPoint: 12,
+      sku: 'UL-SHT-030',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80' }
+      ],
+      variants: [
+        { sku: 'UL-SHT-M', size: 'M', color: 'Ivory White', price: 1599, stock: 18 },
+        { sku: 'UL-SHT-L', size: 'L', color: 'Sage Green', price: 1599, stock: 18 }
+      ],
+      tags: ['shirt', 'linen', 'menswear', 'fashion'],
+      isFeatured: false,
+      isTrending: false,
+      soldCount: 64,
+      ratingAverage: 4.5,
+      ratingCount: 19
+    },
+    {
+      name: 'UrbanLoom Chronograph Minimalist Wristwatch',
+      shortDescription: 'Japanese quartz movement, sapphire crystal & genuine leather strap',
+      description:
+        '40mm brushed stainless steel dress watch with subtle sub-dials and 5ATM splash resistance.',
+      category: categories['Fashion']._id,
+      brand: brands['UrbanLoom']._id,
+      price: 4999,
+      discountPrice: 3699,
+      stock: 21,
+      minStockLevel: 4,
+      reorderPoint: 8,
+      sku: 'UL-WCH-031',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1524592094714-0f0654e20314?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['watch', 'chronograph', 'accessories', 'fashion'],
+      isFeatured: true,
+      isTrending: true,
+      soldCount: 73,
+      ratingAverage: 4.8,
+      ratingCount: 27
+    },
+    {
+      name: 'UrbanLoom Weatherproof Travel Backpack (28L)',
+      shortDescription: 'Padded 16-inch laptop compartment, luggage pass-through',
+      description:
+        'Sleek water-resistant commuter and weekend backpack with hidden anti-theft pocket and ergonomic air-mesh back panel.',
+      category: categories['Fashion']._id,
+      brand: brands['UrbanLoom']._id,
+      price: 3299,
+      discountPrice: 2499,
+      stock: 24,
+      minStockLevel: 5,
+      reorderPoint: 10,
+      sku: 'UL-BPK-032',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['backpack', 'travel', 'laptop bag', 'fashion'],
+      isFeatured: false,
+      isTrending: true,
+      soldCount: 98,
+      ratingAverage: 4.7,
+      ratingCount: 34
+    },
+    {
+      name: 'NordicHome Cast Iron Dutch Oven (4.5L)',
+      shortDescription: 'Enameled heavy-duty cookware for slow cooking, baking & roasting',
+      description:
+        'Even-heat retention cast iron pot with self-basting lid and oven-safe knob up to 260°C.',
+      category: categories['Home & Living']._id,
+      brand: brands['NordicHome']._id,
+      price: 4599,
+      discountPrice: 3499,
+      stock: 15,
+      minStockLevel: 4,
+      reorderPoint: 8,
+      sku: 'NH-DUT-033',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1584990347449-a46e97d3169c?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['cookware', 'kitchen', 'dutch oven', 'home'],
+      isFeatured: true,
+      isTrending: false,
+      soldCount: 52,
+      ratingAverage: 4.9,
+      ratingCount: 21
+    },
+    {
+      name: 'NordicHome Smart HEPA Air Purifier',
+      shortDescription: 'True H13 HEPA filter covering 400 sq. ft. with sleep mode',
+      description:
+        'Captures 99.97% of dust, pollen, smoke, and pet dander with real-time PM2.5 air quality indicator.',
+      category: categories['Home & Living']._id,
+      brand: brands['NordicHome']._id,
+      price: 9999,
+      discountPrice: 7499,
+      stock: 13,
+      minStockLevel: 3,
+      reorderPoint: 6,
+      sku: 'NH-AIR-034',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1585771724684-38269d6639fd?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['air purifier', 'hepa', 'home', 'appliances'],
+      isFeatured: false,
+      isTrending: true,
+      soldCount: 44,
+      ratingAverage: 4.7,
+      ratingCount: 17
+    },
+    {
+      name: 'NordicHome Ceramic Ribbed Table Vase Trio',
+      shortDescription: 'Set of 3 matte stoneware vases for dried & fresh florals',
+      description:
+        'Minimalist Scandinavian sculptural vases finished in warm alabaster glaze for dining tables and shelves.',
+      category: categories['Home & Living']._id,
+      brand: brands['NordicHome']._id,
+      price: 1599,
+      discountPrice: 1149,
+      stock: 31,
+      minStockLevel: 5,
+      reorderPoint: 10,
+      sku: 'NH-VAS-035',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1578500494198-246f612d3b3d?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['vase', 'decor', 'ceramic', 'home'],
+      isFeatured: false,
+      isTrending: false,
+      soldCount: 61,
+      ratingAverage: 4.6,
+      ratingCount: 18
+    },
+    {
+      name: 'PulseFit Speed Bearing Jump Rope & Foam Roller Kit',
+      shortDescription: 'Tangle-free steel cable skipping rope + high-density muscle roller',
+      description:
+        'Complete cardio warmup and post-workout recovery bundle built for home gyms and travel.',
+      category: categories['Sports & Fitness']._id,
+      brand: brands['PulseFit']._id,
+      price: 1699,
+      discountPrice: 1249,
+      stock: 41,
+      minStockLevel: 8,
+      reorderPoint: 14,
+      sku: 'PF-JMP-036',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['jump rope', 'foam roller', 'cardio', 'fitness'],
+      isFeatured: false,
+      isTrending: false,
+      soldCount: 84,
+      ratingAverage: 4.7,
+      ratingCount: 24
+    },
+    {
+      name: 'PulseFit Kettlebell Cast Core (8kg)',
+      shortDescription: 'Powder-coated wide grip handle with flat protective base',
+      description:
+        'Balanced single-piece cast iron kettlebell ideal for swings, goblet squats, and core conditioning.',
+      category: categories['Sports & Fitness']._id,
+      brand: brands['PulseFit']._id,
+      price: 2299,
+      discountPrice: 1699,
+      stock: 20,
+      minStockLevel: 4,
+      reorderPoint: 8,
+      sku: 'PF-KTB-037',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1517963879433-6ad2b056d712?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['kettlebell', 'strength', 'gym', 'fitness'],
+      isFeatured: false,
+      isTrending: true,
+      soldCount: 59,
+      ratingAverage: 4.8,
+      ratingCount: 22
+    },
+    {
+      name: 'VelvetGlow Rosemary & Biotin Hair Strengthening Oil',
+      shortDescription: 'Cold-pressed botanical scalp nourishment formula 100ml',
+      description:
+        'Lightweight non-sticky scalp and hair oil enriched with rosemary leaf extract, argan oil, and biotin.',
+      category: categories['Beauty & Personal Care']._id,
+      brand: brands['VelvetGlow']._id,
+      price: 799,
+      discountPrice: 599,
+      stock: 64,
+      minStockLevel: 10,
+      reorderPoint: 18,
+      sku: 'VG-OIL-038',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['hair oil', 'rosemary', 'beauty', 'personal care'],
+      isFeatured: false,
+      isTrending: true,
+      soldCount: 158,
+      ratingAverage: 4.7,
+      ratingCount: 51
+    },
+    {
+      name: 'VelvetGlow Sonic Silicone Facial Cleansing Brush',
+      shortDescription: 'Waterproof rechargeable gentle exfoliating skincare tool',
+      description:
+        'Ultra-hygienic medical-grade silicone bristles with 5 intensity levels for deep pore cleansing.',
+      category: categories['Beauty & Personal Care']._id,
+      brand: brands['VelvetGlow']._id,
+      price: 1999,
+      discountPrice: 1449,
+      stock: 28,
+      minStockLevel: 5,
+      reorderPoint: 10,
+      sku: 'VG-BRS-039',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['cleanser', 'facial brush', 'skincare', 'beauty'],
+      isFeatured: false,
+      isTrending: false,
+      soldCount: 66,
+      ratingAverage: 4.6,
+      ratingCount: 20
+    },
+    {
+      name: 'ApexGear Dual-Tip Brush Calligraphy Markers (24 Colors)',
+      shortDescription: 'Water-based blendable ink for bullet journaling & illustration',
+      description:
+        'Flexible nylon brush tip paired with a 0.4mm fineliner tip in a zippered canvas travel roll.',
+      category: categories['Books & Stationery']._id,
+      brand: brands['ApexGear']._id,
+      price: 1299,
+      discountPrice: 949,
+      stock: 39,
+      minStockLevel: 6,
+      reorderPoint: 12,
+      sku: 'APEX-MRK-040',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['markers', 'art', 'stationery', 'journaling'],
+      isFeatured: false,
+      isTrending: false,
+      soldCount: 92,
+      ratingAverage: 4.8,
+      ratingCount: 30
+    },
+    {
+      name: 'ApexGear Aluminum Laptop Riser & Ergonomic Stand',
+      shortDescription: 'Foldable ventilated desk stand supporting 10–17 inch laptops',
+      description:
+        'Raises screen height for healthier posture with non-slip silicone pads and open airflow cooling.',
+      category: categories['Books & Stationery']._id,
+      brand: brands['ApexGear']._id,
+      price: 1899,
+      discountPrice: 1399,
+      stock: 35,
+      minStockLevel: 6,
+      reorderPoint: 12,
+      sku: 'APEX-STD-041',
+      images: [
+        { url: 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=800&q=80' }
+      ],
+      tags: ['laptop stand', 'desk', 'office', 'stationery'],
+      isFeatured: true,
+      isTrending: false,
+      soldCount: 105,
+      ratingAverage: 4.8,
+      ratingCount: 33
     }
   ];
 
   for (const p of demoProducts) {
+    const existing = await Product.findOne({ sku: p.sku }).select('_id');
+    if (existing) continue;
+
     const product = await Product.create({
       ...p,
       seller: seller._id,
