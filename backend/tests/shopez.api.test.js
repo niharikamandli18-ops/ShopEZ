@@ -46,10 +46,19 @@ describe('ShopEZ Complete End-to-End API Workflows', () => {
   let assignmentId;
   let deliveryOtp;
 
-  test('1. Health check and block public admin registration', async () => {
+  test('1. Health check, storefront endpoints, CORS and block public admin registration', async () => {
     const health = await request(app).get('/api/health');
     expect(health.status).toBe(200);
     expect(health.body.status).toBe('ok');
+
+    const corsRes = await request(app)
+      .get('/api/products/home')
+      .set('Origin', 'https://shopez-1-okeb.onrender.com');
+    expect(corsRes.status).toBe(200);
+    expect(corsRes.headers['access-control-allow-origin']).toBe('https://shopez-1-okeb.onrender.com');
+
+    const catsRes = await request(app).get('/api/categories');
+    expect(catsRes.status).toBe(200);
 
     const badAdmin = await request(app).post('/api/auth/register').send({
       name: 'Hacker',

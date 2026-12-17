@@ -1,5 +1,7 @@
-const rawApiUrl = import.meta.env.VITE_API_URL || '/api';
-const API_ORIGIN = rawApiUrl.startsWith('http') ? rawApiUrl.replace(/\/api\/?$/, '') : '';
+import { normalizeApiBaseUrl } from '../services/api';
+
+const normalizedApiUrl = normalizeApiBaseUrl(import.meta.env.VITE_API_URL);
+const API_ORIGIN = normalizedApiUrl.startsWith('http') ? normalizedApiUrl.replace(/\/api$/i, '') : '';
 
 export const formatCurrency = (amount) => {
   const num = Number(amount || 0);
