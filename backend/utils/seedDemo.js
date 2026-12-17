@@ -926,7 +926,7 @@ const seedDemoDataIfEmpty = async () => {
       reorderPoint: 8,
       sku: 'NH-DUT-033',
       images: [
-        { url: 'https://images.unsplash.com/photo-1584990347449-a46e97d3169c?auto=format&fit=crop&w=800&q=80' }
+        { url: 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=800&q=80' }
       ],
       tags: ['cookware', 'kitchen', 'dutch oven', 'home'],
       isFeatured: true,
@@ -1229,7 +1229,7 @@ const seedDemoDataIfEmpty = async () => {
       reorderPoint: 12,
       sku: 'NH-TRY-046',
       images: [
-        { url: 'https://images.unsplash.com/photo-1513519245088-029295a15015?auto=format&fit=crop&w=800&q=80' }
+        { url: 'https://images.unsplash.com/photo-1615873968403-89e068629265?auto=format&fit=crop&w=800&q=80' }
       ],
       tags: ['tray', 'bamboo', 'kitchen', 'home'],
       isFeatured: false,
@@ -1298,7 +1298,7 @@ const seedDemoDataIfEmpty = async () => {
       reorderPoint: 18,
       sku: 'VG-TNR-049',
       images: [
-        { url: 'https://images.unsplash.com/photo-1570194065650-d99fb4b38b15?auto=format&fit=crop&w=800&q=80' }
+        { url: 'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?auto=format&fit=crop&w=800&q=80' }
       ],
       tags: ['toner', 'skincare', 'beauty', 'cleanser'],
       isFeatured: false,
@@ -1333,8 +1333,19 @@ const seedDemoDataIfEmpty = async () => {
   ];
 
   for (const p of demoProducts) {
-    const existing = await Product.findOne({ sku: p.sku }).select('_id');
-    if (existing) continue;
+    const existing = await Product.findOne({ sku: p.sku }).select('_id images');
+    if (existing) {
+      const brokenSeedUrls = new Set([
+        'https://images.unsplash.com/photo-1584990347449-a46e97d3169c?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1513519245088-029295a15015?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1570194065650-d99fb4b38b15?auto=format&fit=crop&w=800&q=80'
+      ]);
+      if (brokenSeedUrls.has(existing.images?.[0]?.url)) {
+        existing.images = p.images;
+        await existing.save();
+      }
+      continue;
+    }
 
     const product = await Product.create({
       ...p,
