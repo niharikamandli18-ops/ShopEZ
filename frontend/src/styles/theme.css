@@ -272,3 +272,49 @@ h1, h2, h3, h4, h5, h6, .brand-font {
     z-index: 1035;
   }
 }
+
+.payment-option-card {
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1.5px solid var(--shopez-border);
+  border-radius: 12px;
+}
+.payment-option-card:hover {
+  border-color: var(--shopez-purple);
+  background-color: #faf5ff;
+}
+.payment-option-card.selected {
+  border-color: var(--shopez-purple);
+  background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%);
+  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.14);
+}
+
+/* A4 Receipt Print Styling */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  header,
+  footer,
+  .no-print,
+  .Toastify {
+    display: none !important;
+  }
+  .print-only-full {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 0 0 100% !important;
+  }
+  #printable-receipt {
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    padding: 16px !important;
+    margin: 0 !important;
+    page-break-inside: avoid;
+  }
+}

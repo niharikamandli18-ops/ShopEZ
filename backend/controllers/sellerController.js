@@ -430,7 +430,7 @@ exports.updateSellerOrderItemStatus = asyncHandler(async (req, res) => {
   if (order.orderStatus === 'cancelled') {
     throw new AppError('Cannot update a cancelled order.', 400);
   }
-  if (order.paymentMethod === 'RAZORPAY' && order.paymentStatus !== 'paid') {
+  if (order.paymentMethod !== 'COD' && !['DEMO_PAID', 'PAID', 'paid'].includes(order.paymentStatus)) {
     throw new AppError('Cannot fulfill an unpaid online order.', 400);
   }
 

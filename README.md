@@ -10,14 +10,14 @@ ShopEZ is a full-stack MERN (MongoDB, Express.js, React.js, Node.js) e-commerce,
 - **JWT + bcrypt** password hashing (12 salt rounds) with Bearer token and `httpOnly` cookie support.
 - **Role-Based Access Control (RBAC)**: Strict route protection for `customer`, `seller`, `admin`, and `delivery`.
 - **Protected Admin Bootstrap**: Public registration blocks `role: "admin"`. The initial administrator account is created via `ADMIN_*` environment variables or `npm run seed:admin`.
-- **Hardened Middleware**: `helmet`, `cors`, `express-rate-limit`, recursive NoSQL injection sanitizer, `express-validator`, Multer MIME & 5MB file size restrictions, and Razorpay HMAC-SHA256 payment signature verification.
+- **Hardened Middleware**: `helmet`, `cors`, `express-rate-limit`, recursive NoSQL injection sanitizer, `express-validator`, Multer MIME & 5MB file size restrictions, and idempotency-key duplicate order protection.
 
 ### 2. Customer Storefront & Shopping
 - Dynamic Homepage (hero banners, category grid, featured, trending, best-selling, new arrivals, active coupon offers).
 - Product Catalog with search, category/brand/price/rating filters, sorting, and pagination.
 - Product Details with image gallery, variant selection (size/color), live stock indicator, verified-purchase reviews, and related products.
-- Persistent MongoDB Cart & Wishlist, coupon calculation, stock validation, and Checkout (COD & optional Razorpay).
-- Order Tracking timeline, Customer Delivery OTP display, eligible order cancellation, return requests, and downloadable **PDF Tax Invoices** (`pdfkit`).
+- Persistent MongoDB Cart & Wishlist, coupon calculation, stock validation, and Checkout with 5 payment options (Educational Demo UPI, Credit Card, Debit Card, Net Banking, plus Cash on Delivery).
+- Order Tracking timeline, Customer Delivery OTP display, eligible order cancellation, return requests, printable A4 receipts, and downloadable **PDF Receipts / Invoices** (`pdfkit`).
 
 ### 3. Seller Portal
 - Dashboard with Recharts sales/earnings analytics and low-stock alerts.
@@ -135,14 +135,11 @@ The frontend runs at `http://localhost:5173` and proxies `/api` and `/uploads` t
 | `CLOUDINARY_CLOUD_NAME` | Optional Cloudinary cloud name |
 | `CLOUDINARY_API_KEY` | Optional Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Optional Cloudinary API secret |
-| `RAZORPAY_KEY_ID` | Optional Razorpay key ID for online payments |
-| `RAZORPAY_KEY_SECRET` | Optional Razorpay key secret for HMAC verification |
 
 ### Frontend (`frontend/.env`)
 | Variable | Description |
 |---|---|
 | `VITE_API_URL` | Production backend API base URL (e.g. `https://shopez-api.onrender.com/api`) |
-| `VITE_RAZORPAY_KEY_ID` | Optional public Razorpay key ID |
 
 ---
 
@@ -156,8 +153,8 @@ The frontend runs at `http://localhost:5173` and proxies `/api` and `/uploads` t
 | Products | `/api/products` | Storefront home feed, filtered search, details, reviews |
 | Cart | `/api/cart` | Persistent cart items & coupon application |
 | Wishlist | `/api/wishlist` | Persistent wishlist & move-to-cart |
-| Orders | `/api/orders` | Order placement, history, details, cancel, return, PDF invoice |
-| Payments | `/api/payments` | Gateway config, Razorpay order creation & HMAC verification |
+| Orders | `/api/orders` | Order placement, history, details, cancel, return, PDF receipt |
+| Payments | `/api/payments` | Demo payment methods catalog & order payment receipt records |
 | Seller | `/api/sellers` (alias `/api/seller`) | Dashboard, products, inventory logs, orders, returns, earnings, payouts |
 | Admin | `/api/admin` | Users, sellers, delivery partners, catalog, orders, inventory, finance, reports |
 | Delivery | `/api/delivery` | Dashboard, availability, assignments, status updates, OTP verification |
@@ -185,7 +182,7 @@ npm test
 1. Root directory: `backend`
 2. Build command: `npm install`
 3. Start command: `npm start`
-4. Configure all production environment variables (`NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL`, `ADMIN_*`, `CLOUDINARY_*`, and optionally `RAZORPAY_*`).
+4. Configure all production environment variables (`NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL`, `ADMIN_*`, and optional `CLOUDINARY_*`).
 
 ### Frontend (Vercel / Netlify)
 1. Root directory: `frontend`

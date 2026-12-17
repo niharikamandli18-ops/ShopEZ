@@ -215,10 +215,10 @@ exports.verifyDeliveryOtp = asyncHandler(async (req, res) => {
   order.orderStatus = 'delivered';
   order.deliveredAt = new Date();
   if (order.paymentMethod === 'COD') {
-    order.paymentStatus = 'paid';
+    order.paymentStatus = 'PAID';
     await Payment.findOneAndUpdate(
       { order: order._id },
-      { status: 'verified', verifiedAt: new Date() }
+      { status: 'PAID', verifiedAt: new Date() }
     );
   }
   order.statusHistory.push({

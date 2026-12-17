@@ -46,7 +46,7 @@ exports.getDashboard = asyncHandler(async (req, res) => {
     Product.countDocuments({ isActive: true }),
     Order.countDocuments(),
     Order.countDocuments({
-      orderStatus: { $in: ['placed', 'confirmed', 'processing', 'packed', 'ready_for_dispatch'] }
+      orderStatus: { $in: ['CONFIRMED', 'placed', 'confirmed', 'processing', 'packed', 'ready_for_dispatch'] }
     }),
     ReturnRequest.countDocuments(),
     Product.countDocuments({ isActive: true, $expr: { $lte: ['$stock', '$minStockLevel'] } }),
@@ -377,7 +377,7 @@ exports.assignDeliveryPartner = asyncHandler(async (req, res) => {
   if (['cancelled', 'delivered', 'returned'].includes(order.orderStatus)) {
     throw new AppError(`Cannot assign delivery for an order with status '${order.orderStatus}'.`, 400);
   }
-  if (order.paymentMethod === 'RAZORPAY' && order.paymentStatus !== 'paid') {
+  if (order.paymentMethod !== 'COD' && !['DEMO_PAID', 'PAID', 'paid'].includes(order.paymentStatus)) {
     throw new AppError('Cannot dispatch an unpaid online order.', 400);
   }
 

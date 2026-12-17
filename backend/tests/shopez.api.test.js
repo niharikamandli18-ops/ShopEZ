@@ -1,4 +1,3 @@
-const crypto = require('crypto');
 const request = require('supertest');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const mongoose = require('mongoose');
@@ -9,13 +8,9 @@ process.env.ADMIN_NAME = 'Super Admin';
 process.env.ADMIN_EMAIL = 'admin@shopez.com';
 process.env.ADMIN_PHONE = '9999999999';
 process.env.ADMIN_PASSWORD = 'AdminPassword@123';
-process.env.RAZORPAY_KEY_ID = 'rzp_test_key123';
-process.env.RAZORPAY_KEY_SECRET = 'rzp_test_secret_abc123';
-process.env.ENABLE_TEST_PAYMENT = 'true';
 
 const app = require('../app');
 const { ensureAdminExists } = require('../utils/seedAdmin');
-const Payment = require('../models/Payment');
 
 let mongod;
 
@@ -346,7 +341,7 @@ describe('ShopEZ Complete End-to-End API Workflows', () => {
       .send({ otp: deliveryOtp });
     expect(verifyOtpRes.status).toBe(200);
     expect(verifyOtpRes.body.order.orderStatus).toBe('delivered');
-    expect(verifyOtpRes.body.order.paymentStatus).toBe('paid');
+    expect(verifyOtpRes.body.order.paymentStatus).toBe('PAID');
 
     // Seller earnings settled & payout requested + processed
     const earnRes = await request(app)
@@ -395,122 +390,85 @@ describe('ShopEZ Complete End-to-End API Workflows', () => {
     expect(prodCheck.body.product.stock).toBe(15);
   });
 
-  test('7. Online payment signature verification & cancellation stock restoration', async () => {
-    await request(app)
-      .post('/api/cart')
-      .set('Authorization', `Bearer ${customerToken}`)
-      .send({ productId, quantity: 1 });
+  test('7. All 4 demo payment methods (UPI, Credit Card, Debit Card, Net Banking), duplicate prevention & cancellation refund', async () => {
+    const methodsRes = await request(app).get('/api/payments/methods');
+    expect(methodsRes.status).toBe(200);
+    expect(methodsRes.body.demoNotice).toContain('DEMO PAYMENT');
+    expect(methodsRes.body.methods.map((m) => m.code)).toEqual([
+      'UPI',
+      'CREDIT_CARD',
+      'DEBIT_CARD',
+      'NET_BANKING',
+      'COD'
+    ]);
 
-    const rzpOrderRes = await request(app)
-      .post('/api/orders')
-      .set('Authorization', `Bearer ${customerToken}`)
-      .send({ addressId, paymentMethod: 'RAZORPAY' });
-    expect(rzpOrderRes.status).toBe(201);
-    const onlineOrderId = rzpOrderRes.body.order._id;
-    expect(rzpOrderRes.body.order.orderStatus).toBe('pending_payment');
+    const demoMethods = ['UPI', 'CREDIT_CARD', 'DEBIT_CARD', 'NET_BANKING'];
+    let lastOrderId = null;
 
-    // Simulate gateway order ID saved on Payment record
-    const gatewayOrderId = 'order_rzp_test_999';
-    await Payment.findOneAndUpdate({ order: onlineOrderId }, { gatewayOrderId });
+    for (const method of demoMethods) {
+      await request(app)
+        .post('/api/cart')
+        .set('Authorization', `Bearer ${customerToken}`)
+        .send({ productId, quantity: 1 });
 
-    // Invalid signature must fail
-    const badVerify = await request(app)
-      .post('/api/payments/verify')
-      .set('Authorization', `Bearer ${customerToken}`)
-      .send({
-        orderId: onlineOrderId,
-        razorpay_order_id: gatewayOrderId,
-        razorpay_payment_id: 'pay_test_111',
-        razorpay_signature: 'invalid_sig'
-      });
-    expect(badVerify.status).toBe(400);
+      const idempKey = `idem-${method}-${Date.now()}`;
+      const orderRes = await request(app)
+        .post('/api/orders')
+        .set('Authorization', `Bearer ${customerToken}`)
+        .send({ addressId, paymentMethod: method, idempotencyKey: idempKey });
 
-    // Valid HMAC signature must succeed
-    const gatewayPaymentId = 'pay_test_valid_222';
-    const validSig = crypto
-      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
-      .update(`${gatewayOrderId}|${gatewayPaymentId}`)
-      .digest('hex');
+      expect(orderRes.status).toBe(201);
+      expect(orderRes.body.order.paymentMethod).toBe(method);
+      expect(orderRes.body.order.paymentStatus).toBe('DEMO_PAID');
+      expect(orderRes.body.order.orderStatus).toBe('CONFIRMED');
+      expect(orderRes.body.order.transactionReference).toMatch(/^DEMO-/);
 
-    const goodVerify = await request(app)
-      .post('/api/payments/verify')
-      .set('Authorization', `Bearer ${customerToken}`)
-      .send({
-        orderId: onlineOrderId,
-        razorpay_order_id: gatewayOrderId,
-        razorpay_payment_id: gatewayPaymentId,
-        razorpay_signature: validSig
-      });
-    expect(goodVerify.status).toBe(200);
-    expect(goodVerify.body.order.paymentStatus).toBe('paid');
-    expect(goodVerify.body.order.orderStatus).toBe('placed');
+      // Duplicate submission with the same idempotencyKey returns existing order without deducting stock again
+      const dupRes = await request(app)
+        .post('/api/orders')
+        .set('Authorization', `Bearer ${customerToken}`)
+        .send({ addressId, paymentMethod: method, idempotencyKey: idempKey });
+      expect(dupRes.status).toBe(200);
+      expect(dupRes.body.duplicatePrevented).toBe(true);
+      expect(dupRes.body.order._id).toBe(orderRes.body.order._id);
 
-    // Customer cancels eligible order & gets refund + stock restoration
+      lastOrderId = orderRes.body.order._id;
+    }
+
+    // Stock after 4 orders of qty 1 from 15 -> 11
+    const prodMid = await request(app).get(`/api/products/${productId}`);
+    expect(prodMid.body.product.stock).toBe(11);
+
+    // PDF receipt generation for demo paid order
+    const pdfRes = await request(app)
+      .get(`/api/orders/${lastOrderId}/invoice`)
+      .set('Authorization', `Bearer ${customerToken}`);
+    expect(pdfRes.status).toBe(200);
+    expect(pdfRes.headers['content-type']).toContain('application/pdf');
+
+    // Cancel last demo paid order -> status cancelled, paymentStatus REFUNDED, stock 11 -> 12
     const cancelRes = await request(app)
-      .put(`/api/orders/${onlineOrderId}/cancel`)
+      .put(`/api/orders/${lastOrderId}/cancel`)
       .set('Authorization', `Bearer ${customerToken}`)
       .send({ reason: 'Changed mind' });
     expect(cancelRes.status).toBe(200);
     expect(cancelRes.body.order.orderStatus).toBe('cancelled');
-    expect(cancelRes.body.order.paymentStatus).toBe('refunded');
+    expect(cancelRes.body.order.paymentStatus).toBe('REFUNDED');
 
     const prodAfterCancel = await request(app).get(`/api/products/${productId}`);
-    expect(prodAfterCancel.body.product.stock).toBe(15);
+    expect(prodAfterCancel.body.product.stock).toBe(12);
 
-    // Reports & notifications check
+    // Admin reports & order listing check
+    const adminOrdersRes = await request(app)
+      .get('/api/admin/orders')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(adminOrdersRes.status).toBe(200);
+    expect(adminOrdersRes.body.orders.length).toBeGreaterThanOrEqual(5);
+
     const reportsRes = await request(app)
       .get('/api/admin/reports?period=monthly')
       .set('Authorization', `Bearer ${adminToken}`);
     expect(reportsRes.status).toBe(200);
     expect(reportsRes.body.inventorySummary.totalSkus).toBe(1);
-  });
-
-  test('8. Local test online payment session, HMAC verification & failure rollback', async () => {
-    await request(app)
-      .post('/api/cart')
-      .set('Authorization', `Bearer ${customerToken}`)
-      .send({ productId, quantity: 1 });
-
-    const testOrderRes = await request(app)
-      .post('/api/orders')
-      .set('Authorization', `Bearer ${customerToken}`)
-      .send({ addressId, paymentMethod: 'ONLINE_TEST' });
-    expect(testOrderRes.status).toBe(201);
-    const testOrderId = testOrderRes.body.order._id;
-    expect(testOrderRes.body.order.orderStatus).toBe('pending_payment');
-
-    const sessionRes = await request(app)
-      .post('/api/payments/create-test-session')
-      .set('Authorization', `Bearer ${customerToken}`)
-      .send({ orderId: testOrderId });
-    expect(sessionRes.status).toBe(200);
-    expect(sessionRes.body.challengeSignature).toBeTruthy();
-
-    // Tampered challenge signature rejected
-    const badVerify = await request(app)
-      .post('/api/payments/verify-test')
-      .set('Authorization', `Bearer ${customerToken}`)
-      .send({
-        orderId: testOrderId,
-        gatewayOrderId: sessionRes.body.gatewayOrderId,
-        gatewayPaymentId: sessionRes.body.gatewayPaymentId,
-        challengeSignature: '0'.repeat(64)
-      });
-    expect(badVerify.status).toBe(400);
-
-    // Valid server-issued challenge signature succeeds
-    const goodVerify = await request(app)
-      .post('/api/payments/verify-test')
-      .set('Authorization', `Bearer ${customerToken}`)
-      .send({
-        orderId: testOrderId,
-        gatewayOrderId: sessionRes.body.gatewayOrderId,
-        gatewayPaymentId: sessionRes.body.gatewayPaymentId,
-        challengeSignature: sessionRes.body.challengeSignature,
-        paymentChannel: 'UPI'
-      });
-    expect(goodVerify.status).toBe(200);
-    expect(goodVerify.body.order.paymentStatus).toBe('paid');
-    expect(goodVerify.body.order.orderStatus).toBe('placed');
   });
 });

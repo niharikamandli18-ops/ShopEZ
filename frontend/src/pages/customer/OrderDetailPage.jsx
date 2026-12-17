@@ -1,23 +1,26 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
 import StatusBadge from '../../components/StatusBadge';
-import TestPaymentModal from '../../components/TestPaymentModal';
-import { formatCurrency, formatDateTime, formatStatusLabel, resolveImageUrl } from '../../utils/formatters';
-import { openRazorpayCheckout } from '../../utils/razorpayHelper';
+import {
+  formatCurrency,
+  formatDateTime,
+  formatStatusLabel,
+  formatPaymentMethod,
+  resolveImageUrl
+} from '../../utils/formatters';
 
 const OrderDetailPage = () => {
   const { id } = useParams();
-  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const isConfirmationView = searchParams.get('confirmed') === '1';
+
   const [orderData, setOrderData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [cancelReason, setCancelReason] = useState('');
   const [showReturnForm, setShowReturnForm] = useState(false);
   const [returnForm, setReturnForm] = useState({ reason: '', description: '' });
-  const [payingNow, setPayingNow] = useState(false);
-  const [testGatewaySession, setTestGatewaySession] = useState(null);
 
   const loadOrder = useCallback(async () => {
     setLoading(true);
@@ -41,14 +44,18 @@ const OrderDetailPage = () => {
       const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `ShopEZ-Invoice-${orderData.order.orderNumber}.pdf`);
+      link.setAttribute('download', `ShopEZ-Receipt-${orderData.order.orderNumber}.pdf`);
       document.body.appendChild(link);
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      toast.error('Failed to download invoice PDF.');
+      toast.error('Failed to download receipt PDF.');
     }
+  };
+
+  const handlePrintReceipt = () => {
+    window.print();
   };
 
   const handleCancelOrder = async () => {
@@ -73,78 +80,10 @@ const OrderDetailPage = () => {
     }
   };
 
-  const handlePayNow = async () => {
-    if (!orderData?.order) return;
-    const ord = orderData.order;
-    setPayingNow(true);
-    try {
-      if (ord.paymentMethod === 'RAZORPAY') {
-        await openRazorpayCheckout({
-          order: ord,
-          user,
-          onSuccess: () => {
-            toast.success('Razorpay payment verified and order confirmed!');
-            loadOrder();
-          },
-          onFailure: (msg) => {
-            toast.error(msg);
-            loadOrder();
-          }
-        });
-      } else if (ord.paymentMethod === 'ONLINE_TEST') {
-        const { data: session } = await api.post('/payments/create-test-session', { orderId: ord._id });
-        setTestGatewaySession({ orderId: ord._id, ...session });
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Unable to process payment.');
-    } finally {
-      setPayingNow(false);
-    }
-  };
-
-  const handleAuthorizeTestPayment = async (channel) => {
-    if (!testGatewaySession) return;
-    setPayingNow(true);
-    try {
-      await api.post('/payments/verify-test', {
-        orderId: testGatewaySession.orderId,
-        gatewayOrderId: testGatewaySession.gatewayOrderId,
-        gatewayPaymentId: testGatewaySession.gatewayPaymentId,
-        challengeSignature: testGatewaySession.challengeSignature,
-        paymentChannel: channel
-      });
-      toast.success('Online payment verified and order confirmed!');
-      setTestGatewaySession(null);
-      loadOrder();
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Payment verification failed.');
-    } finally {
-      setPayingNow(false);
-    }
-  };
-
-  const handleCancelTestPayment = async () => {
-    if (!testGatewaySession) return;
-    setPayingNow(true);
-    try {
-      await api.post('/payments/fail', {
-        orderId: testGatewaySession.orderId,
-        reason: 'Payment cancelled by customer'
-      });
-      toast.warning('Payment cancelled. Reserved stock released.');
-      setTestGatewaySession(null);
-      loadOrder();
-    } catch (err) {
-      toast.error('Failed to cancel payment.');
-    } finally {
-      setPayingNow(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="container py-5">
-        <div className="skeleton" style={{ height: 300 }} />
+        <div className="skeleton" style={{ height: 340 }} />
       </div>
     );
   }
@@ -152,37 +91,40 @@ const OrderDetailPage = () => {
   if (!orderData?.order) return null;
 
   const { order, items, assignment, returnRequests } = orderData;
-  const canCancel = ['pending_payment', 'placed', 'confirmed', 'processing', 'packed'].includes(
+  const isDemoPaid = String(order.paymentStatus).toUpperCase() === 'DEMO_PAID';
+  const isCodPending =
+    order.paymentMethod === 'COD' && String(order.paymentStatus).toUpperCase() === 'PENDING';
+
+  const canCancel = ['CONFIRMED', 'placed', 'confirmed', 'processing', 'packed'].includes(
     order.orderStatus
   );
   const canReturn = order.orderStatus === 'delivered' && (!returnRequests || returnRequests.length === 0);
 
   return (
     <div className="container py-4 py-md-5">
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      {/* Top Action Bar */}
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 no-print">
         <div>
           <Link to="/orders" className="text-purple text-decoration-none small fw-semibold">
-            <i className="bi bi-arrow-left me-1" /> Back to Orders
+            <i className="bi bi-arrow-left me-1" /> Back to My Orders
           </Link>
           <h3 className="fw-bold text-navy mt-1 mb-0">Order #{order.orderNumber}</h3>
           <small className="text-muted">Placed on {formatDateTime(order.createdAt)}</small>
         </div>
 
         <div className="d-flex flex-wrap gap-2">
-          {order.orderStatus === 'pending_payment' && order.paymentStatus !== 'paid' && (
-            <button
-              type="button"
-              disabled={payingNow}
-              onClick={handlePayNow}
-              className="btn btn-shopez-primary btn-sm"
-            >
-              <i className="bi bi-credit-card me-1" />
-              {payingNow ? 'Processing...' : `Pay ${formatCurrency(order.totalAmount)} Now`}
-            </button>
-          )}
-          <button type="button" onClick={handleDownloadInvoice} className="btn btn-shopez-outline btn-sm">
-            <i className="bi bi-file-earmark-pdf me-1" /> Download Invoice PDF
+          <button type="button" onClick={handleDownloadInvoice} className="btn btn-shopez-primary btn-sm px-3">
+            <i className="bi bi-file-earmark-pdf me-1" /> Download Receipt (PDF)
           </button>
+          <button type="button" onClick={handlePrintReceipt} className="btn btn-shopez-outline btn-sm px-3">
+            <i className="bi bi-printer me-1" /> Print Receipt
+          </button>
+          <Link to="/products" className="btn btn-outline-secondary btn-sm px-3">
+            Continue Shopping
+          </Link>
+          <Link to="/orders" className="btn btn-outline-secondary btn-sm px-3">
+            View My Orders
+          </Link>
           {canReturn && (
             <button
               type="button"
@@ -195,9 +137,49 @@ const OrderDetailPage = () => {
         </div>
       </div>
 
+      {/* Payment / Order Confirmation Banner */}
+      {isDemoPaid && (
+        <div className="alert border-0 shadow-sm mb-4 no-print" style={{ background: '#dcfce7', color: '#14532d' }}>
+          <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+            <div>
+              <h5 className="fw-bold mb-1">
+                <i className="bi bi-check-circle-fill text-success me-2" />
+                {isConfirmationView ? 'Payment Successful & Order Confirmed!' : 'Demo Payment Verified'}
+              </h5>
+              <div className="small fw-semibold">
+                DEMO PAYMENT – NO REAL MONEY TRANSFERRED • Paid via {formatPaymentMethod(order.paymentMethod)}
+              </div>
+            </div>
+            {order.transactionReference && (
+              <div className="bg-white border rounded-3 px-3 py-2 small">
+                <div className="text-muted">Transaction Reference</div>
+                <div className="fw-bold text-navy">{order.transactionReference}</div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {isCodPending && (
+        <div className="alert border-0 shadow-sm mb-4 no-print" style={{ background: '#fef3c7', color: '#78350f' }}>
+          <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+            <div>
+              <h5 className="fw-bold mb-1">
+                <i className="bi bi-cash-coin me-2" />
+                {isConfirmationView ? 'Cash on Delivery Order Confirmed!' : 'Cash on Delivery Order'}
+              </h5>
+              <div className="small fw-bold">PAYMENT PENDING – CASH ON DELIVERY</div>
+            </div>
+            <div className="bg-white border rounded-3 px-3 py-2 small text-navy">
+              Amount Due on Delivery: <strong>{formatCurrency(order.totalAmount)}</strong>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Customer Delivery OTP Banner */}
       {order.deliveryOtp && (
-        <div className="alert border-0 shadow-sm mb-4" style={{ background: '#f3e8ff', color: '#14213d' }}>
+        <div className="alert border-0 shadow-sm mb-4 no-print" style={{ background: '#f3e8ff', color: '#14213d' }}>
           <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
             <div>
               <h6 className="fw-bold mb-1">
@@ -216,7 +198,7 @@ const OrderDetailPage = () => {
       )}
 
       {showReturnForm && (
-        <div className="shopez-card p-4 mb-4 border-warning">
+        <div className="shopez-card p-4 mb-4 border-warning no-print">
           <h6 className="fw-bold text-navy mb-3">Request Order Return</h6>
           <form onSubmit={handleRequestReturn}>
             <div className="mb-2">
@@ -251,45 +233,163 @@ const OrderDetailPage = () => {
       )}
 
       <div className="row g-4">
-        <div className="col-lg-8">
-          <div className="shopez-card p-4 mb-4">
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="fw-bold text-navy mb-0">Items Ordered</h5>
-              <div className="d-flex gap-2">
-                <StatusBadge status={order.orderStatus} />
-                <StatusBadge status={order.paymentStatus} />
+        {/* Printable A4 Order Receipt */}
+        <div className="col-lg-8 print-only-full">
+          <div id="printable-receipt" className="shopez-card p-4 mb-4 bg-white">
+            {/* Receipt Header */}
+            <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-3 border-bottom mb-3">
+              <div className="d-flex align-items-center gap-2">
+                <span
+                  className="d-inline-flex align-items-center justify-content-center rounded-3 text-white fw-bold"
+                  style={{
+                    width: 42,
+                    height: 42,
+                    background: 'linear-gradient(135deg, #14213d 0%, #6d28d9 100%)'
+                  }}
+                >
+                  <i className="bi bi-bag-check-fill fs-5" />
+                </span>
+                <div>
+                  <h4 className="fw-bold text-navy brand-font mb-0">
+                    Shop<span className="text-purple">EZ</span>
+                  </h4>
+                  <small className="text-muted">Official Order Receipt / Tax Invoice</small>
+                </div>
+              </div>
+
+              <div className="text-md-end small">
+                <div className="fw-bold text-navy">Order ID: {order.orderNumber}</div>
+                <div className="text-muted">Date & Time: {formatDateTime(order.createdAt)}</div>
+                {order.transactionReference && (
+                  <div className="text-purple fw-semibold">Txn Ref: {order.transactionReference}</div>
+                )}
               </div>
             </div>
 
-            {items.map((item) => (
-              <div key={item._id} className="d-flex align-items-center justify-content-between py-3 border-bottom">
-                <div className="d-flex align-items-center gap-3">
-                  <img
-                    src={resolveImageUrl(item.image)}
-                    alt={item.name}
-                    className="rounded-3 border"
-                    style={{ width: 64, height: 64, objectFit: 'cover' }}
-                  />
-                  <div>
-                    <div className="fw-bold text-navy">{item.name}</div>
-                    <small className="text-muted">
-                      Seller: {item.seller?.businessName || 'ShopEZ Seller'} • Qty: {item.quantity} ×{' '}
-                      {formatCurrency(item.price)}
-                    </small>
-                    <div>
-                      <span className="badge bg-light text-navy border mt-1">
-                        Seller Status: {formatStatusLabel(item.sellerStatus)}
-                      </span>
-                    </div>
+            {isDemoPaid && (
+              <div className="rounded-3 px-3 py-2 mb-3 small fw-bold text-center" style={{ background: '#dcfce7', color: '#166534' }}>
+                DEMO PAYMENT – NO REAL MONEY TRANSFERRED
+              </div>
+            )}
+            {isCodPending && (
+              <div className="rounded-3 px-3 py-2 mb-3 small fw-bold text-center" style={{ background: '#fef3c7', color: '#92400e' }}>
+                PAYMENT PENDING – CASH ON DELIVERY
+              </div>
+            )}
+
+            {/* Customer, Address & Payment Metadata */}
+            <div className="row g-3 mb-4 small">
+              <div className="col-md-6">
+                <div className="p-3 rounded-3 bg-light border h-100">
+                  <div className="fw-bold text-navy mb-1">Customer & Delivery Address</div>
+                  <div className="fw-semibold text-navy">{order.shippingAddress?.fullName}</div>
+                  <div className="text-muted">
+                    {order.shippingAddress?.street}
+                    {order.shippingAddress?.landmark ? `, ${order.shippingAddress.landmark}` : ''}
+                  </div>
+                  <div className="text-muted">
+                    {order.shippingAddress?.city}, {order.shippingAddress?.state} -{' '}
+                    {order.shippingAddress?.postalCode}
+                  </div>
+                  <div className="text-muted mt-1">Contact: {order.shippingAddress?.phone}</div>
+                </div>
+              </div>
+
+              <div className="col-md-6">
+                <div className="p-3 rounded-3 bg-light border h-100">
+                  <div className="fw-bold text-navy mb-2">Payment & Order Status</div>
+                  <div className="d-flex justify-content-between mb-1">
+                    <span className="text-muted">Payment Method:</span>
+                    <span className="fw-semibold text-navy">{formatPaymentMethod(order.paymentMethod)}</span>
+                  </div>
+                  <div className="d-flex justify-content-between align-items-center mb-1">
+                    <span className="text-muted">Payment Status:</span>
+                    <StatusBadge
+                      status={
+                        isCodPending
+                          ? 'PAYMENT PENDING – CASH ON DELIVERY'
+                          : order.paymentStatus
+                      }
+                    />
+                  </div>
+                  <div className="d-flex justify-content-between align-items-center">
+                    <span className="text-muted">Order Status:</span>
+                    <StatusBadge status={order.orderStatus} />
                   </div>
                 </div>
-                <div className="fw-bold text-navy">{formatCurrency(item.subtotal)}</div>
               </div>
-            ))}
+            </div>
+
+            {/* Line Items */}
+            <div className="table-responsive mb-3">
+              <table className="table table-sm align-middle mb-0">
+                <thead className="table-light">
+                  <tr>
+                    <th>Product</th>
+                    <th className="text-center">Qty</th>
+                    <th className="text-end">Price</th>
+                    <th className="text-end">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item) => (
+                    <tr key={item._id}>
+                      <td>
+                        <div className="d-flex align-items-center gap-2">
+                          <img
+                            src={resolveImageUrl(item.image)}
+                            alt={item.name}
+                            className="rounded-2 border"
+                            style={{ width: 46, height: 46, objectFit: 'cover' }}
+                          />
+                          <div>
+                            <div className="fw-semibold text-navy">{item.name}</div>
+                            {(item.size || item.color) && (
+                              <small className="text-muted">
+                                {[item.size, item.color].filter(Boolean).join(' / ')}
+                              </small>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="text-center fw-semibold">{item.quantity}</td>
+                      <td className="text-end">{formatCurrency(item.price)}</td>
+                      <td className="text-end fw-bold text-navy">{formatCurrency(item.subtotal)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Totals Breakdown */}
+            <div className="row justify-content-end">
+              <div className="col-sm-6 col-md-5 small">
+                <div className="d-flex justify-content-between mb-1">
+                  <span className="text-muted">Subtotal</span>
+                  <span>{formatCurrency(order.subtotal)}</span>
+                </div>
+                <div className="d-flex justify-content-between mb-1">
+                  <span className="text-muted">Discount</span>
+                  <span className="text-success">- {formatCurrency(order.discountAmount)}</span>
+                </div>
+                <div className="d-flex justify-content-between mb-2">
+                  <span className="text-muted">Delivery Charges</span>
+                  <span>
+                    {order.deliveryCharge === 0 ? 'FREE' : formatCurrency(order.deliveryCharge)}
+                  </span>
+                </div>
+                <hr className="my-2" />
+                <div className="d-flex justify-content-between fw-bold fs-6">
+                  <span className="text-navy">Final Total</span>
+                  <span className="text-purple">{formatCurrency(order.totalAmount)}</span>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="shopez-card p-4">
-            <h5 className="fw-bold text-navy mb-3">Tracking Timeline</h5>
+          {/* Tracking Timeline */}
+          <div className="shopez-card p-4 no-print">
+            <h5 className="fw-bold text-navy mb-3">Order Tracking Timeline</h5>
             <div className="d-flex flex-column gap-3">
               {(order.statusHistory || []).map((entry, idx) => (
                 <div key={idx} className="d-flex gap-3">
@@ -312,17 +412,23 @@ const OrderDetailPage = () => {
           </div>
         </div>
 
-        <div className="col-lg-4">
+        {/* Right Column Actions */}
+        <div className="col-lg-4 no-print">
           <div className="shopez-card p-4 mb-4">
-            <h6 className="fw-bold text-navy mb-3">Shipping Details</h6>
-            <div className="small text-muted">
-              <div className="fw-bold text-navy">{order.shippingAddress?.fullName}</div>
-              <div>{order.shippingAddress?.street}</div>
-              <div>
-                {order.shippingAddress?.city}, {order.shippingAddress?.state} -{' '}
-                {order.shippingAddress?.postalCode}
-              </div>
-              <div>Phone: {order.shippingAddress?.phone}</div>
+            <h6 className="fw-bold text-navy mb-3">Receipt Actions</h6>
+            <div className="d-grid gap-2">
+              <button type="button" onClick={handleDownloadInvoice} className="btn btn-shopez-primary btn-sm">
+                <i className="bi bi-file-earmark-pdf me-2" /> Download Receipt (PDF)
+              </button>
+              <button type="button" onClick={handlePrintReceipt} className="btn btn-shopez-outline btn-sm">
+                <i className="bi bi-printer me-2" /> Print Receipt
+              </button>
+              <Link to="/products" className="btn btn-outline-secondary btn-sm">
+                <i className="bi bi-bag me-2" /> Continue Shopping
+              </Link>
+              <Link to="/orders" className="btn btn-outline-secondary btn-sm">
+                <i className="bi bi-list-ul me-2" /> View My Orders
+              </Link>
             </div>
 
             {assignment?.deliveryPartner?.user && (
@@ -332,31 +438,6 @@ const OrderDetailPage = () => {
                 <div className="text-muted">Phone: {assignment.deliveryPartner.user.phone}</div>
               </div>
             )}
-          </div>
-
-          <div className="shopez-card p-4 mb-4">
-            <h6 className="fw-bold text-navy mb-3">Payment Breakdown</h6>
-            <div className="d-flex justify-content-between small mb-2">
-              <span className="text-muted">Method</span>
-              <span className="fw-semibold">{order.paymentMethod}</span>
-            </div>
-            <div className="d-flex justify-content-between small mb-2">
-              <span className="text-muted">Subtotal</span>
-              <span>{formatCurrency(order.subtotal)}</span>
-            </div>
-            <div className="d-flex justify-content-between small mb-2">
-              <span className="text-muted">Discount</span>
-              <span className="text-success">- {formatCurrency(order.discountAmount)}</span>
-            </div>
-            <div className="d-flex justify-content-between small mb-3">
-              <span className="text-muted">Delivery</span>
-              <span>{order.deliveryCharge === 0 ? 'FREE' : formatCurrency(order.deliveryCharge)}</span>
-            </div>
-            <hr />
-            <div className="d-flex justify-content-between fw-bold">
-              <span className="text-navy">Total</span>
-              <span className="text-purple fs-5">{formatCurrency(order.totalAmount)}</span>
-            </div>
           </div>
 
           {canCancel && (
@@ -376,13 +457,6 @@ const OrderDetailPage = () => {
           )}
         </div>
       </div>
-
-      <TestPaymentModal
-        session={testGatewaySession}
-        processing={payingNow}
-        onAuthorize={handleAuthorizeTestPayment}
-        onCancel={handleCancelTestPayment}
-      />
     </div>
   );
 };

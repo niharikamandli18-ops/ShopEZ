@@ -14,20 +14,17 @@ const paymentSchema = new mongoose.Schema(
     },
     method: {
       type: String,
-      enum: ['COD', 'RAZORPAY', 'ONLINE_TEST'],
+      enum: ['UPI', 'CREDIT_CARD', 'DEBIT_CARD', 'NET_BANKING', 'COD'],
       required: true
     },
-    gatewayOrderId: {
+    transactionReference: {
       type: String,
+      trim: true,
       default: ''
     },
-    gatewayPaymentId: {
-      type: String,
-      default: ''
-    },
-    gatewaySignature: {
-      type: String,
-      default: ''
+    isDemo: {
+      type: Boolean,
+      default: false
     },
     amount: {
       type: Number,
@@ -40,8 +37,8 @@ const paymentSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['pending', 'verified', 'failed', 'refunded'],
-      default: 'pending'
+      enum: ['PENDING', 'DEMO_PAID', 'PAID', 'FAILED', 'REFUNDED', 'pending', 'verified', 'failed', 'refunded'],
+      default: 'PENDING'
     },
     refundId: {
       type: String,
@@ -59,6 +56,6 @@ const paymentSchema = new mongoose.Schema(
 );
 
 paymentSchema.index({ order: 1 });
-paymentSchema.index({ gatewayOrderId: 1 });
+paymentSchema.index({ transactionReference: 1 });
 
 module.exports = mongoose.model('Payment', paymentSchema);

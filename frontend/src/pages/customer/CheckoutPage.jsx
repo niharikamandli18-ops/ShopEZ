@@ -1,13 +1,56 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import EmptyState from '../../components/EmptyState';
-import TestPaymentModal from '../../components/TestPaymentModal';
 import { formatCurrency } from '../../utils/formatters';
-import { openRazorpayCheckout } from '../../utils/razorpayHelper';
+
+const PAYMENT_OPTIONS = [
+  {
+    code: 'UPI',
+    label: 'UPI Payment',
+    icon: 'bi-phone',
+    tag: 'Demo Instant',
+    description: 'Simulate instant UPI payment (no UPI PIN required)'
+  },
+  {
+    code: 'CREDIT_CARD',
+    label: 'Credit Card',
+    icon: 'bi-credit-card-2-front',
+    tag: 'Demo Card',
+    description: 'Simulated Credit Card authorization (no CVV or card number required)'
+  },
+  {
+    code: 'DEBIT_CARD',
+    label: 'Debit Card',
+    icon: 'bi-credit-card',
+    tag: 'Demo Card',
+    description: 'Simulated Debit Card authorization (no PIN or CVV required)'
+  },
+  {
+    code: 'NET_BANKING',
+    label: 'Net Banking',
+    icon: 'bi-bank',
+    tag: 'Demo Bank',
+    description: 'Simulated bank transfer (no banking password or OTP required)'
+  },
+  {
+    code: 'COD',
+    label: 'Cash on Delivery (COD)',
+    icon: 'bi-cash-stack',
+    tag: 'Pay at Doorstep',
+    description: 'Pay in cash when your order arrives with delivery OTP confirmation'
+  }
+];
+
+const createIdempotencyKey = () => {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return `sez-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+};
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
@@ -29,15 +72,12 @@ const CheckoutPage = () => {
     isDefault: true
   });
 
-  const [paymentMethod, setPaymentMethod] = useState('COD');
-  const [razorpayEnabled, setRazorpayEnabled] = useState(false);
-  const [testPaymentEnabled, setTestPaymentEnabled] = useState(false);
-  const [testGatewaySession, setTestGatewaySession] = useState(null);
-  const [processingTestPay, setProcessingTestPay] = useState(false);
-
+  const [paymentMethod, setPaymentMethod] = useState('UPI');
   const [couponCode, setCouponCode] = useState('');
   const [notes, setNotes] = useState('');
   const [placingOrder, setPlacingOrder] = useState(false);
+  const idempotencyKeyRef = useRef(createIdempotencyKey());
+  const submitLockRef = useRef(false);
 
   const loadAddresses = async () => {
     try {
@@ -53,16 +93,14 @@ const CheckoutPage = () => {
 
   useEffect(() => {
     loadAddresses();
-    api
-      .get('/payments/config')
-      .then((res) => {
-        setRazorpayEnabled(Boolean(res.data.razorpayEnabled));
-        setTestPaymentEnabled(Boolean(res.data.testPaymentEnabled));
-      })
-      .catch(() => {});
   }, []);
 
-  if (!cart.items?.length && !testGatewaySession) {
+  // Refresh idempotency key when cart total or item count changes
+  useEffect(() => {
+    idempotencyKeyRef.current = createIdempotencyKey();
+  }, [cart.totalAmount, cart.items?.length]);
+
+  if (!cart.items?.length) {
     return (
       <div className="container py-5">
         <EmptyState
@@ -89,11 +127,17 @@ const CheckoutPage = () => {
     }
   };
 
+  const selectedOption = PAYMENT_OPTIONS.find((opt) => opt.code === paymentMethod) || PAYMENT_OPTIONS[0];
+  const isDemoOnline = paymentMethod !== 'COD';
+
   const handlePlaceOrder = async () => {
+    if (submitLockRef.current || placingOrder) return;
     if (!selectedAddressId) {
       toast.error('Please select or add a delivery address.');
       return;
     }
+
+    submitLockRef.current = true;
     setPlacingOrder(true);
 
     try {
@@ -101,98 +145,31 @@ const CheckoutPage = () => {
         addressId: selectedAddressId,
         paymentMethod,
         couponCode: cart.couponCode,
-        notes
+        notes,
+        idempotencyKey: idempotencyKeyRef.current
       });
 
-      const createdOrder = data.order;
-
-      if (paymentMethod === 'COD') {
-        await fetchCart();
-        toast.success(`Order ${createdOrder.orderNumber} placed!`);
-        navigate(`/orders/${createdOrder._id}`);
-        return;
-      }
-
-      if (paymentMethod === 'ONLINE_TEST') {
-        const { data: session } = await api.post('/payments/create-test-session', {
-          orderId: createdOrder._id
-        });
-        setTestGatewaySession({
-          orderId: createdOrder._id,
-          ...session
-        });
-        return;
-      }
-
-      // Online Payment via Razorpay
-      await openRazorpayCheckout({
-        order: createdOrder,
-        user,
-        onSuccess: async () => {
-          await fetchCart();
-          toast.success('Razorpay payment verified and order confirmed!');
-          navigate(`/orders/${createdOrder._id}`);
-        },
-        onFailure: (msg) => {
-          toast.error(msg);
-          navigate(`/orders/${createdOrder._id}`);
-        }
-      });
+      await fetchCart();
+      toast.success(
+        isDemoOnline
+          ? `Demo payment succeeded (${data.order.transactionReference})`
+          : `COD Order ${data.order.orderNumber} confirmed!`
+      );
+      navigate(`/orders/${data.order._id}?confirmed=1`, { replace: true });
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to place order.');
+      toast.error(err.response?.data?.message || 'Failed to complete checkout.');
     } finally {
+      submitLockRef.current = false;
       setPlacingOrder(false);
     }
   };
-
-  const handleAuthorizeTestPayment = async (channel) => {
-    if (!testGatewaySession) return;
-    setProcessingTestPay(true);
-    try {
-      await api.post('/payments/verify-test', {
-        orderId: testGatewaySession.orderId,
-        gatewayOrderId: testGatewaySession.gatewayOrderId,
-        gatewayPaymentId: testGatewaySession.gatewayPaymentId,
-        challengeSignature: testGatewaySession.challengeSignature,
-        paymentChannel: channel
-      });
-      await fetchCart();
-      toast.success('Online payment verified and order confirmed!');
-      const targetOrderId = testGatewaySession.orderId;
-      setTestGatewaySession(null);
-      navigate(`/orders/${targetOrderId}`);
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Payment verification failed.');
-    } finally {
-      setProcessingTestPay(false);
-    }
-  };
-
-  const handleCancelTestPayment = async () => {
-    if (!testGatewaySession) return;
-    setProcessingTestPay(true);
-    try {
-      await api.post('/payments/fail', {
-        orderId: testGatewaySession.orderId,
-        reason: 'Online payment cancelled by customer'
-      });
-      toast.warning('Payment cancelled. Reserved stock has been released.');
-      setTestGatewaySession(null);
-    } catch (err) {
-      toast.error('Could not cancel pending payment.');
-    } finally {
-      setProcessingTestPay(false);
-    }
-  };
-
-  const onlineOptionValue = razorpayEnabled ? 'RAZORPAY' : testPaymentEnabled ? 'ONLINE_TEST' : null;
 
   return (
     <div className="container py-4 py-md-5">
       <h3 className="fw-bold text-navy mb-4">Checkout</h3>
       <div className="row g-4">
         <div className="col-lg-8">
-          {/* Delivery Address */}
+          {/* 1. Delivery Address */}
           <div className="shopez-card p-4 mb-4">
             <div className="d-flex justify-content-between align-items-center mb-3">
               <h5 className="fw-bold text-navy mb-0">1. Delivery Address</h5>
@@ -210,8 +187,8 @@ const CheckoutPage = () => {
                 {addresses.map((addr) => (
                   <div className="col-md-6" key={addr._id}>
                     <label
-                      className={`d-block p-3 rounded-3 border h-100 cursor-pointer ${
-                        selectedAddressId === addr._id ? 'border-primary bg-purple-soft bg-opacity-10' : ''
+                      className={`d-block p-3 rounded-3 border h-100 payment-option-card ${
+                        selectedAddressId === addr._id ? 'selected' : ''
                       }`}
                     >
                       <div className="form-check">
@@ -311,59 +288,57 @@ const CheckoutPage = () => {
             )}
           </div>
 
-          {/* Payment Method */}
+          {/* 2. Payment Method Selection */}
           <div className="shopez-card p-4">
-            <h5 className="fw-bold text-navy mb-3">2. Payment Method</h5>
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <h5 className="fw-bold text-navy mb-0">2. Select Payment Method</h5>
+              <span className="badge bg-purple-soft px-3 py-2">
+                Selected: {selectedOption.label}
+              </span>
+            </div>
+
+            {isDemoOnline && (
+              <div className="alert alert-info border-0 bg-purple-soft d-flex align-items-center gap-2 small mb-3">
+                <i className="bi bi-info-circle-fill fs-5 text-purple" />
+                <div>
+                  <strong>DEMO PAYMENT – NO REAL MONEY TRANSFERRED.</strong> This is an educational simulation. No
+                  UPI PIN, card CVV, OTP, or banking password is collected.
+                </div>
+              </div>
+            )}
+
             <div className="row g-3">
-              <div className="col-md-6">
-                <label
-                  className={`d-block p-3 rounded-3 border h-100 ${
-                    paymentMethod === 'COD' ? 'border-primary bg-purple-soft bg-opacity-10' : ''
-                  }`}
-                >
-                  <div className="form-check">
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      className="form-check-input"
-                      checked={paymentMethod === 'COD'}
-                      onChange={() => setPaymentMethod('COD')}
-                    />
-                    <span className="fw-bold text-navy">Cash on Delivery (COD)</span>
+              {PAYMENT_OPTIONS.map((option) => {
+                const isSelected = paymentMethod === option.code;
+                return (
+                  <div className={option.code === 'COD' ? 'col-12' : 'col-sm-6'} key={option.code}>
+                    <label
+                      className={`d-flex align-items-start gap-3 p-3 h-100 payment-option-card ${
+                        isSelected ? 'selected' : ''
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value={option.code}
+                        checked={isSelected}
+                        onChange={() => setPaymentMethod(option.code)}
+                        className="form-check-input mt-1 flex-shrink-0"
+                      />
+                      <div className="flex-grow-1">
+                        <div className="d-flex justify-content-between align-items-center gap-2">
+                          <span className="fw-bold text-navy">
+                            <i className={`bi ${option.icon} text-purple me-2`} />
+                            {option.label}
+                          </span>
+                          <span className="badge bg-light text-navy border small">{option.tag}</span>
+                        </div>
+                        <small className="text-muted d-block mt-1">{option.description}</small>
+                      </div>
+                    </label>
                   </div>
-                  <small className="text-muted d-block mt-1">
-                    Pay with cash or UPI when your order arrives with OTP verification.
-                  </small>
-                </label>
-              </div>
-              <div className="col-md-6">
-                <label
-                  className={`d-block p-3 rounded-3 border h-100 ${
-                    paymentMethod === onlineOptionValue ? 'border-primary bg-purple-soft bg-opacity-10' : ''
-                  } ${!onlineOptionValue ? 'opacity-75' : ''}`}
-                >
-                  <div className="form-check">
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      className="form-check-input"
-                      disabled={!onlineOptionValue}
-                      checked={Boolean(onlineOptionValue && paymentMethod === onlineOptionValue)}
-                      onChange={() => onlineOptionValue && setPaymentMethod(onlineOptionValue)}
-                    />
-                    <span className="fw-bold text-navy">
-                      Razorpay Online Payment {razorpayEnabled ? '(Live)' : '(Test Checkout)'}
-                    </span>
-                  </div>
-                  <small className="text-muted d-block mt-1">
-                    {razorpayEnabled
-                      ? 'Pay securely via Razorpay (Cards, UPI, NetBanking, Wallets) with verified signature confirmation.'
-                      : testPaymentEnabled
-                      ? 'Razorpay Test Mode: Pay amount via UPI, Card, or NetBanking with server HMAC verification (add RAZORPAY_KEY_ID & SECRET in backend/.env for live Razorpay).'
-                      : 'Configure RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET on backend to enable.'}
-                  </small>
-                </label>
-              </div>
+                );
+              })}
             </div>
 
             <div className="mt-3">
@@ -379,9 +354,9 @@ const CheckoutPage = () => {
           </div>
         </div>
 
-        {/* Summary */}
+        {/* Summary & Action */}
         <div className="col-lg-4">
-          <div className="shopez-card p-4">
+          <div className="shopez-card p-4 sticky-lg-top" style={{ top: 88 }}>
             <h5 className="fw-bold text-navy mb-3">Order Summary</h5>
             <div className="d-flex flex-column gap-2 mb-3">
               {cart.items.map((item) => (
@@ -428,6 +403,10 @@ const CheckoutPage = () => {
 
             <hr />
             <div className="d-flex justify-content-between small mb-2">
+              <span className="text-muted">Payment Method</span>
+              <span className="fw-semibold text-navy">{selectedOption.label}</span>
+            </div>
+            <div className="d-flex justify-content-between small mb-2">
               <span className="text-muted">Subtotal</span>
               <span>{formatCurrency(cart.subtotal)}</span>
             </div>
@@ -439,10 +418,17 @@ const CheckoutPage = () => {
               <span className="text-muted">Delivery</span>
               <span>{cart.deliveryCharge === 0 ? 'FREE' : formatCurrency(cart.deliveryCharge)}</span>
             </div>
-            <div className="d-flex justify-content-between align-items-center mb-4">
+            <div className="d-flex justify-content-between align-items-center mb-3">
               <span className="fw-bold text-navy">Grand Total</span>
               <span className="fs-4 fw-bold text-purple">{formatCurrency(cart.totalAmount)}</span>
             </div>
+
+            {isDemoOnline && (
+              <div className="small text-center text-muted mb-2">
+                <i className="bi bi-shield-check text-success me-1" />
+                DEMO PAYMENT – NO REAL MONEY TRANSFERRED
+              </div>
+            )}
 
             <button
               type="button"
@@ -451,21 +437,16 @@ const CheckoutPage = () => {
               className="btn btn-shopez-primary w-100 py-2"
             >
               {placingOrder
-                ? 'Processing...'
-                : paymentMethod === 'COD'
-                ? `Place Order (${formatCurrency(cart.totalAmount)} COD)`
-                : `Pay ${formatCurrency(cart.totalAmount)} via Razorpay`}
+                ? isDemoOnline
+                  ? 'Processing Demo Payment...'
+                  : 'Confirming Order...'
+                : isDemoOnline
+                ? `Pay Now (${formatCurrency(cart.totalAmount)})`
+                : `Confirm Cash on Delivery (${formatCurrency(cart.totalAmount)})`}
             </button>
           </div>
         </div>
       </div>
-
-      <TestPaymentModal
-        session={testGatewaySession}
-        processing={processingTestPay}
-        onAuthorize={handleAuthorizeTestPayment}
-        onCancel={handleCancelTestPayment}
-      />
     </div>
   );
 };

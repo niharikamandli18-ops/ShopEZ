@@ -25,18 +25,28 @@ const orderSchema = new mongoose.Schema(
     },
     paymentMethod: {
       type: String,
-      enum: ['COD', 'RAZORPAY', 'ONLINE_TEST'],
+      enum: ['UPI', 'CREDIT_CARD', 'DEBIT_CARD', 'NET_BANKING', 'COD'],
       required: true
     },
     paymentStatus: {
       type: String,
-      enum: ['pending', 'paid', 'failed', 'refunded'],
-      default: 'pending'
+      enum: ['PENDING', 'DEMO_PAID', 'PAID', 'FAILED', 'REFUNDED', 'pending', 'paid', 'failed', 'refunded'],
+      default: 'PENDING'
+    },
+    transactionReference: {
+      type: String,
+      trim: true,
+      default: ''
+    },
+    idempotencyKey: {
+      type: String,
+      trim: true,
+      default: null
     },
     orderStatus: {
       type: String,
       enum: [
-        'pending_payment',
+        'CONFIRMED',
         'placed',
         'confirmed',
         'processing',
@@ -50,7 +60,7 @@ const orderSchema = new mongoose.Schema(
         'return_requested',
         'returned'
       ],
-      default: 'placed'
+      default: 'CONFIRMED'
     },
     statusHistory: [
       {
@@ -121,5 +131,9 @@ const orderSchema = new mongoose.Schema(
 
 orderSchema.index({ customer: 1, createdAt: -1 });
 orderSchema.index({ orderStatus: 1, createdAt: -1 });
+orderSchema.index(
+  { customer: 1, idempotencyKey: 1 },
+  { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } }
+);
 
 module.exports = mongoose.model('Order', orderSchema);

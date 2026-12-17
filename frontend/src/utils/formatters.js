@@ -57,13 +57,13 @@ export const getRoleHomePath = (role) => {
 
 export const getStatusBadgeClass = (status) => {
   const s = String(status || '').toLowerCase();
-  if (['delivered', 'approved', 'paid', 'verified', 'settled', 'completed'].includes(s)) {
+  if (['delivered', 'approved', 'paid', 'demo_paid', 'verified', 'settled', 'completed'].includes(s)) {
     return 'bg-success-subtle text-success border border-success-subtle';
   }
   if (['cancelled', 'rejected', 'failed', 'suspended', 'reversed'].includes(s)) {
     return 'bg-danger-subtle text-danger border border-danger-subtle';
   }
-  if (['out_for_delivery', 'picked_up', 'ready_for_dispatch', 'assigned', 'processing', 'packed'].includes(s)) {
+  if (['confirmed', 'out_for_delivery', 'picked_up', 'ready_for_dispatch', 'assigned', 'processing', 'packed'].includes(s)) {
     return 'bg-purple-soft border border-primary-subtle';
   }
   return 'bg-warning-subtle text-warning-emphasis border border-warning-subtle';
@@ -73,3 +73,14 @@ export const formatStatusLabel = (status) =>
   String(status || '')
     .replace(/_/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase());
+
+export const formatPaymentMethod = (method) => {
+  const labels = {
+    UPI: 'UPI Payment',
+    CREDIT_CARD: 'Credit Card',
+    DEBIT_CARD: 'Debit Card',
+    NET_BANKING: 'Net Banking',
+    COD: 'Cash on Delivery (COD)'
+  };
+  return labels[method] || method || '—';
+};
